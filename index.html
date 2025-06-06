@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kotak Hadiah Rahasia</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/canvas-confetti/1.9.3/confetti.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
         body {
@@ -33,6 +34,17 @@
         }
         .fade-in {
             animation: fadeIn 0.8s ease-out forwards;
+        }
+
+        /* Shake animation */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-10px); }
+            20%, 40%, 60%, 80% { transform: translateX(10px); }
+        }
+
+        .shake-error {
+            animation: shake 0.5s ease-in-out;
         }
     </style>
 </head>
@@ -75,28 +87,24 @@
         const giftLink = document.getElementById('giftLink');
         const closingMessage = document.getElementById('closingMessage');
 
-        // Objek untuk menyimpan beberapa password dan konten hadiahnya
-        // Kamu bisa menambahkan lebih banyak password dan hadiah di sini!
-        const giftData = {
-            "mka": { // Password pertama (yang sudah ada)
-                title: "Selamat! Kamu Berhasil!",
-                message: "Klik link di bawah ini untuk mengambil hadiah spesialmu!",
-                link: "https://forms.gle/DV7dtpPWn2kWTXYk6",
-                closing: "Semoga suka ya!"
+        let currentStage = 0; // Melacak progres pengguna
+
+        const giftData = [
+            {
+                password: "MULAI",
+                title: "Tahap 1: Teka-Teki Pertama!",
+                message: "Aku punya kota, tapi tidak punya rumah. Aku punya gunung, tapi tidak punya pohon. Aku punya air, tapi tidak punya ikan. Apakah aku?",
+                isFinalStage: false
             },
-            "teman1": { // Contoh password kedua
-                title: "Halo Teman Terbaik!",
-                message: "Ini hadiah kecil untukmu, semoga bermanfaat!",
-                link: "https://forms.gle/i2BLMDHraVyWT1Xv7", // Link diubah
-                closing: "Terima kasih sudah jadi teman yang baik!"
-            },
-            "teman2": { // Contoh password ketiga
-                title: "Kejutan Spesial untukmu!",
-                message: "Ada sesuatu yang menunggumu di sini:",
-                link: "https://forms.gle/SV5fFWN6df2jWwhp9", // Link diubah
-                closing: "Jangan lupa senyum hari ini!"
+            {
+                password: "PETA", // Jawaban teka-teki Stage 1
+                title: "Selamat! Semua Teka-Teki Terpecahkan!",
+                message: "Kamu luar biasa! Ini hadiah spesial untukmu sebagai detektif ulung:",
+                link: "https://forms.gle/DV7dtpPWn2kWTXYk6", // Link hadiah
+                closing: "Nikmati hadiahmu dan teruslah berpetualang dengan teka-teki!",
+                isFinalStage: true
             }
-        };
+        ];
 
         // Fungsi untuk menampilkan pesan
         function showMessage(msg, isError = true) {
@@ -107,32 +115,75 @@
         // Event listener untuk tombol "Buka Hadiah!"
         openGiftButton.addEventListener('click', () => {
             const enteredPassword = passwordInput.value;
+            const stageInfo = giftData[currentStage];
 
-            // Cek apakah password yang dimasukkan ada di dalam objek giftData
-            if (giftData[enteredPassword]) {
-                const gift = giftData[enteredPassword]; // Ambil data hadiah sesuai password
-
+            if (enteredPassword === stageInfo.password) {
                 // Password benar
-                showMessage('Password benar! Hadiah terbuka!', false);
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
 
-                // Update konten hadiah sesuai dengan password yang dimasukkan
-                giftTitle.textContent = gift.title;
-                giftMessage.textContent = gift.message;
-                giftLink.href = gift.link;
-                closingMessage.textContent = gift.closing;
+                giftTitle.textContent = stageInfo.title;
+                giftMessage.textContent = stageInfo.message;
+                giftContent.classList.remove('hidden');
+                giftContent.classList.add('fade-in');
 
-                giftContent.classList.remove('hidden'); // Tampilkan konten hadiah
-                giftContent.classList.add('fade-in'); // Tambahkan animasi
-                giftContainer.classList.remove('p-8'); // Hapus padding agar hadiah lebih menonjol
-                giftContainer.classList.add('p-4'); // Kurangi padding
-                passwordInput.style.display = 'none'; // Sembunyikan input password
-                openGiftButton.style.display = 'none'; // Sembunyikan tombol
+                // Sembunyikan link dan pesan penutup secara default
+                giftLink.style.display = 'none';
+                closingMessage.style.display = 'none';
+
+
+                if (stageInfo.isFinalStage) {
+                    showMessage('Semua tahap selesai!', false);
+                    giftLink.href = stageInfo.link;
+                    closingMessage.textContent = stageInfo.closing;
+                    giftLink.style.display = 'inline-block'; // Tampilkan link
+                    closingMessage.style.display = 'block'; // Tampilkan pesan penutup
+
+                    passwordInput.style.display = 'none';
+                    openGiftButton.style.display = 'none';
+                    // Penyesuaian padding container bisa tetap di sini jika diinginkan
+                    giftContainer.classList.remove('p-8');
+                    giftContainer.classList.add('p-4');
+                } else {
+                    currentStage++;
+                    const nextStageNum = currentStage + 1;
+                    showMessage(`Tahap ${currentStage} selesai! Petunjuk berikutnya terbuka.`, false);
+                    passwordInput.placeholder = `Password untuk tahap ${nextStageNum}...`;
+                    passwordInput.value = ''; // Kosongkan input
+
+                    // Pastikan hanya title dan message yang terlihat untuk tahap berikutnya
+                    // giftLink dan closingMessage sudah disembunyikan di atas
+                }
             } else {
                 // Password salah
-                showMessage('ZONK'); // Pesan diubah menjadi "ZONK"
-                passwordInput.value = ''; // Kosongkan input password
+                showMessage('Password salah, coba lagi!', true); // Pesan error lebih deskriptif
+                passwordInput.value = '';
+                giftContainer.classList.add('shake-error');
+                setTimeout(() => {
+                    giftContainer.classList.remove('shake-error');
+                }, 500);
             }
         });
+
+        // Inisialisasi UI untuk tahap pertama
+        function initializeUI() {
+            passwordInput.placeholder = "Masukkan password tahap 1..."; // Placeholder lebih umum
+            giftLink.style.display = 'none';
+            closingMessage.style.display = 'none';
+            // Mengatur title dan message awal di dalam giftContent yang awalnya hidden
+            // Ini akan muncul ketika tahap pertama berhasil dibuka (atau jika giftContent tidak di-hide)
+            const initialStageInfo = giftData[0]; // Ambil info tahap pertama untuk inspirasi
+            document.getElementById('giftTitle').textContent = 'Selamat Datang di Petualangan Teka-Teki!'; // Judul awal yang menarik
+            document.getElementById('giftMessage').textContent = 'Pecahkan teka-teki pertama untuk memulai.'; // Pesan awal yang mengarahkan
+
+            // Pastikan giftContent (tempat clue) benar-benar tersembunyi di awal.
+            // Ini penting agar clue tidak bocor sebelum password pertama dimasukkan.
+            // Jika giftContent sudah memiliki class 'hidden' di HTML, baris ini bersifat redundant tapi aman.
+             giftContent.classList.add('hidden');
+        }
+
+        // Panggil initializeUI saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', initializeUI);
+
 
         // Opsional: Tambahkan event listener untuk menekan Enter pada input password
         passwordInput.addEventListener('keypress', (event) => {
